@@ -30,3 +30,8 @@ uint32_t microsecond_timer_get(void) {
 }
 
 typedef uint32_t GPIO_TypeDef;
+// TOP: drivers.h declarations are shared with F4 now, so the PC build needs these too
+typedef uint32_t ADC_TypeDef;
+typedef uint32_t IRQn_Type;
+#define NUM_INTERRUPTS 163U
+#include "stm32h7/lladc_declarations.h"

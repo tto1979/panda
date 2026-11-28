@@ -3,7 +3,10 @@
 #include "board/can.h"
 #include "board/health.h"
 #include "board/crc.h"
-#ifdef STM32H7
+#ifdef STM32F4
+#include "board/stm32f4/lladc_declarations.h"
+#include "board/drivers/bxcan_declarations.h"
+#elif defined(STM32H7)
 #include "board/stm32h7/lladc_declarations.h"
 #endif
 
@@ -87,6 +90,8 @@ struct fan_state_t {
   uint16_t tach_counter;
   uint16_t rpm;
   uint8_t power;
+  uint8_t stall_counter;
+  uint8_t stall_threshold;
   uint8_t cooldown_counter;
 };
 extern struct fan_state_t fan_state;
@@ -111,6 +116,7 @@ extern FDCAN_GlobalTypeDef *cans[PANDA_CAN_CNT];
 
 void can_clear_send(FDCAN_GlobalTypeDef *FDCANx, uint8_t can_number);
 void update_can_health_pkt(uint8_t can_number, uint32_t ir_reg);
+#endif // STM32H7
 
 
 // ******************** harness ********************
@@ -175,8 +181,6 @@ void handle_interrupt(IRQn_Type irq_type);
 // Every second
 void interrupt_timer_handler(void);
 void init_interrupts(bool check_rate_limit);
-
-#endif // STM32H7
 
 // ******************** registers ********************
 
