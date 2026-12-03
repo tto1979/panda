@@ -89,3 +89,7 @@ void peripherals_init(void) {
 void enable_interrupt_timer(void) {
   register_set_bits(&(RCC->APB1ENR), RCC_APB1ENR_TIM6EN);  // Enable interrupt timer peripheral
 }
+
+// TOP: the option byte read-back is H7 only
+void check_option_bytes(void) {
+}

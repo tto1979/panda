@@ -32,3 +32,10 @@ void clock_init(void) {
 
   // *** running on PLL ***
 }
+
+// TOP: the LSI cross-check of the system clock (UM2331 CLK_SM) is H7 only, the F4 (dos) keeps its PLL setup unchecked
+void clock_check_init(void) {
+}
+
+void clock_check(void) {
+}

@@ -27,3 +27,8 @@ static uint16_t adc_get_raw(const adc_signal_t *signal) {
 uint16_t adc_get_mV(const adc_signal_t *signal) {
   return (adc_get_raw(signal) * current_board->avdd_mV) / 4095U;
 }
+
+// TOP: the VREFINT check of AVDD (ADC_SM_3) is H7 only
+void adc_check(uint32_t expected_avdd_mV) {
+  (void)expected_avdd_mV;
+}
