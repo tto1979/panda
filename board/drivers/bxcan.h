@@ -161,7 +161,12 @@ void can_rx(uint8_t can_number) {
     can_set_checksum(&to_push);
 
     // forwarding (panda only)
+    // TOP: the safety hooks in one critical section, the forwarding decision with the state it was made on, as on H7
+    // (fdcan.h): can_send's tx hook can't run between them, and the redundant safety copies stay in step
+    mpu_safety_open();
     int bus_fwd_num = safety_fwd_hook(bus_number, to_push.addr);
+    safety_rx_invalid += safety_rx_hook(&to_push) ? 0U : 1U;
+    mpu_safety_close();
     if (bus_fwd_num != -1) {
       CANPacket_t to_send;
 
@@ -179,7 +184,6 @@ void can_rx(uint8_t can_number) {
       can_health[can_number].total_fwd_cnt += 1U;
     }
 
-    safety_rx_invalid += safety_rx_hook(&to_push) ? 0U : 1U;
     ignition_can_hook(&to_push);
 
     led_set(LED_BLUE, true);
