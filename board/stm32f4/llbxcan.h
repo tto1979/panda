@@ -94,10 +94,11 @@ void llcan_irq_enable(const CAN_TypeDef *CANx) {
 bool llcan_init(CAN_TypeDef *CANx) {
   bool ret = true;
 
-  // Enter init mode
+  // TOP: filter init mode (FMR.FINIT), all the filter registers need: the CAN itself already left init mode in
+  // llcan_set_speed, and stays in normal mode while its filters change
   register_set_bits(&(CANx->FMR), CAN_FMR_FINIT);
 
-  // Wait for INAK bit to be set
+  // the CAN must be out of init mode (INAK clear), as llcan_set_speed left it
   uint32_t timeout_counter = 0U;
   while(((CANx->MSR & CAN_MSR_INAK) == CAN_MSR_INAK)) {
     // Delay for about 1ms
@@ -112,13 +113,20 @@ bool llcan_init(CAN_TypeDef *CANx) {
   }
 
   if(ret){
-    // no mask
-    // For some weird reason some of these registers do not want to set properly on CAN2 and CAN3. Probably something to do with the single/dual mode and their different filters.
-    CANx->sFilterRegister[0].FR1 = 0U;
-    CANx->sFilterRegister[0].FR2 = 0U;
-    CANx->sFilterRegister[14].FR1 = 0U;
-    CANx->sFilterRegister[14].FR2 = 0U;
-    CANx->FA1R |= 1U | (1UL << 14);
+    // no mask, every message goes to FIFO 0
+    // TOP: each filter bank through the CAN that has it (RM0430): CAN1 and CAN2 share 28 banks, set through CAN1, with
+    // CAN2's from bank 14 (CAN2SB's reset value); CAN2's own filter registers are reserved. CAN3 has its own 14 banks, so
+    // no bank 14. Writing them everywhere, as before, only wrote reserved registers besides these.
+    if (CANx != CAN2) {
+      CANx->sFilterRegister[0].FR1 = 0U;
+      CANx->sFilterRegister[0].FR2 = 0U;
+      CANx->FA1R |= 1U;
+    }
+    if (CANx == CAN1) {
+      CANx->sFilterRegister[14].FR1 = 0U;
+      CANx->sFilterRegister[14].FR2 = 0U;
+      CANx->FA1R |= (1UL << 14);
+    }
 
     // Exit init mode, do not wait
     register_clear_bits(&(CANx->FMR), CAN_FMR_FINIT);
