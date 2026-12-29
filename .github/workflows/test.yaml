@@ -2,8 +2,9 @@ name: tests
 
 on:
   push:
+    # TOP: every branch, ours isn't master (top-0.11.3-dev). A branch started from here has it too
     branches:
-      - master
+      - '**'
   pull_request:
 
 concurrency:
@@ -34,10 +35,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ['macos-latest', 'ubuntu-latest']
+        # TOP: not macos-latest: often no runner for 15 minutes, which fails the run, and TOP's panda is built on the device and Linux
+        os: ['ubuntu-latest']
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # TOP: test_h7_firmware_is_its_version builds an older commit
       - run: ./test.sh
 
   windows:
