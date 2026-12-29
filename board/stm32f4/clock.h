@@ -49,11 +49,14 @@ void clock_check_init(void) {
   register_set(&(TIM5->CR1), TIM_CR1_CEN, 0x3FU);
 }
 
-// waits up to 500us for the next capture, two LSI periods are at most 125us
+// waits for the next capture, two LSI periods later: past LSI_COUNTS_MAX (133us) it's a fault either way. No longer, with no
+// LSI: this is in the 1Hz tick, and the bxCAN RX FIFOs only hold 3 messages (sunnypilot has 500us)
+#define LSI_CAPTURE_TIMEOUT 150U
+
 static bool lsi_capture(uint16_t *count) {
   uint32_t ts = microsecond_timer_get();
   bool captured = false;
-  while (!captured && (get_ts_elapsed(microsecond_timer_get(), ts) < 500U)) {
+  while (!captured && (get_ts_elapsed(microsecond_timer_get(), ts) < LSI_CAPTURE_TIMEOUT)) {
     captured = (TIM5->SR & TIM_SR_CC4IF) != 0U;
   }
   *count = (uint16_t)TIM5->CCR4;

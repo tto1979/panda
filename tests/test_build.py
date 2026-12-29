@@ -71,6 +71,22 @@ class TestBuild(unittest.TestCase):
         assert self._has_symbol(release, "main.elf", sym, "panda"), sym
         assert not self._has_symbol(release, "bootstub.elf", sym, "panda"), sym
 
+  # TOP: the version kept for the comma 3X and four (H7_VERSION in SConscript) is that commit's firmware, to the bit
+  def test_h7_firmware_is_its_version(self):
+    h7 = self._read(False, "panda_h7.bin.signed")
+    commit = h7.split(b"DEV-")[1].split(b"-DEBUG")[0].decode()
+    if subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=ROOT, stderr=subprocess.DEVNULL).returncode != 0:
+      self.skipTest(f"not kept, or no commit {commit} in this clone")
+    with tempfile.TemporaryDirectory() as d:
+      subprocess.check_call(["git", "clone", "-q", "--shared", "--no-checkout", ROOT, d])
+      subprocess.check_call(["git", "checkout", "-q", commit], cwd=d, stderr=subprocess.DEVNULL)
+      images = ("panda_h7.bin.signed", "bootstub.panda_h7.bin")
+      subprocess.check_call(["scons", "-u", *(f"board/obj/{fn}" for fn in images)], cwd=d, stdout=subprocess.DEVNULL,
+                            env={k: v for k, v in os.environ.items() if k not in ("RELEASE", "CERT")})
+      for fn in images:
+        with open(f"{d}/board/obj/{fn}", "rb") as f:
+          assert f.read() == self._read(False, fn), fn
+
   # TOP: work on the comma three's panda must not have the comma 3X's and four's flashed, whatever the panda commit
   def test_f4_change_keeps_h7_firmware(self):
     h7 = self._read(False, "panda_h7.bin.signed")
