@@ -41,6 +41,10 @@ separate IRQs for RX and TX.
 #define INTERRUPT_TIMER_IRQ TIM6_DAC_IRQn
 #define INTERRUPT_TIMER TIM6
 
+// TOP: main.c, what differs on the F4
+#define INPUT_VOLTAGE_MEASURED true
+#define SELF_TEST_WITH_1HZ true
+
 #define PROVISION_CHUNK_ADDRESS 0x080FFFE0U
 #define DEVICE_SERIAL_NUMBER_ADDRESS 0x080FFFC0U
 

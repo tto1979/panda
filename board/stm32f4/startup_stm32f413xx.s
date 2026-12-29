@@ -79,6 +79,7 @@ defined in linker script */
 Reset_Handler:
   ldr   sp, =_estack       /* set stack pointer */
   bl initialize_hardware_early
+  bl ram_test_startup      /* TOP: zeroes RAM, needs no stack */
 
 /* Copy the data segment initializers from flash to SRAM */
   movs  r1, #0
@@ -116,6 +117,14 @@ LoopFillZerobss:
   bl  main
   bx  lr
 .size  Reset_Handler, .-Reset_Handler
+
+/* TOP: the bootstub doesn't test RAM, the app links the real one from stm32h7/self_test.s */
+    .section  .text.ram_test_none,"ax",%progbits
+ram_test_none:
+  bx lr
+  .size  ram_test_none, .-ram_test_none
+  .weak  ram_test_startup
+  .thumb_set ram_test_startup, ram_test_none
 
 /**
  * @brief  This is the code that gets called when the processor receives an

@@ -267,6 +267,7 @@ fpu_test:
    the first element writes 64 bits, which also sets up the ECC of AXI SRAM and ITCM (64-bit ECC words, RM0468 3.2)
    leaves the RAM zeroed and SELF_TEST_PASS in self_test_cookie if every word passed */
 ram_test_startup:
+  .ifndef STM32F4
   /* SRAM1/2 clocks are off after reset (RM0468 RCC_AHB2ENR), read back before the first access (RM0468 8.5.10) */
   ldr r0, =0x580244DC
   ldr r1, [r0]
@@ -274,18 +275,21 @@ ram_test_startup:
   str r1, [r0]
   ldr r1, [r0]
   dsb
+  .endif
 
   /* the reset cookies are in SRAM4 */
   ldr r0, =enter_bootloader_mode
   ldr r10, [r0]
   ldr r0, =fault_cookie
   ldr r11, [r0]
+  .ifndef STM32F4
   ldr r0, =fault_cfsr
   ldr r7, [r0]
   ldr r0, =fault_addr
   ldr r12, [r0]
   ldr r0, =fault_pc
   ldr r4, [r0]
+  .endif
 
   ldr r9, =SELF_TEST_PASS
   ldr r8, =ram_test_regions
@@ -354,12 +358,14 @@ ram_test_startup:
   str r10, [r0]
   ldr r0, =fault_cookie
   str r11, [r0]
+  .ifndef STM32F4
   ldr r0, =fault_cfsr
   str r7, [r0]
   ldr r0, =fault_addr
   str r12, [r0]
   ldr r0, =fault_pc
   str r4, [r0]
+  .endif
   ldr r0, =self_test_cookie
   str r9, [r0]
   bx lr
@@ -369,9 +375,14 @@ ram_test_startup:
   .section .rodata.ram_test_regions
   .align 2
 ram_test_regions:
+  .ifdef STM32F4
+  /* TOP: the comma three's panda (dos), stm32f4_flash.ld */
+  .word ram_boot_test_start, ram_boot_test_end
+  .else
   .word dtcmram_start, dtcmram_end
   .word axisram_start, axisram_end
   .word itcmram_start, itcmram_end
   .word sram12_start, sram12_end
   .word sram4_start, sram4_end
+  .endif
   .word 0, 0

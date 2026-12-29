@@ -23,13 +23,13 @@
 #endif
 
 #include "board/sys/power_saving.h"
-
 #include "board/can_comms.h"
 #include "board/main_comms.h"
 #ifdef STM32H7
 #include "board/drivers/self_test.h"
+#else
+#include "board/stm32f4/self_test.h"
 #endif
-
 // ****************************** safety mode ******************************
 
 // this is the only way to leave silent mode
@@ -130,8 +130,8 @@ static void tick_handler(void) {
 
     heartbeat_tick_counter += 1U;
 
-    // start the siren early on power loss while engaged
-    if (safety.heartbeat_engaged && (heartbeat_tick_counter > 2U) && (current_board->read_voltage_mV() < 6000U)) {
+    // start the siren early on power loss while engaged. TOP: not on the F4 (dos), it always reads less (boards/dos.h)
+    if (INPUT_VOLTAGE_MEASURED && safety.heartbeat_engaged && (heartbeat_tick_counter > 2U) && (current_board->read_voltage_mV() < 6000U)) {
       siren_countdown = 3U;
     }
 
@@ -266,10 +266,10 @@ static void tick_handler(void) {
       mpu_check();
     }
 
-    // TOP: the periodic CPU/RAM/flash/ECC self-tests are H7 only
-    #ifdef STM32H7
-    self_test_tick();
-    #endif
+    // TOP: on the F4 (dos) not in the tick with the 1Hz work, its CAN RX FIFOs only hold 3 messages
+    if (SELF_TEST_WITH_1HZ || (loop_counter != 0U)) {
+      self_test_tick();
+    }
 
     loop_counter++;
     loop_counter %= 8U;
@@ -345,9 +345,7 @@ int main(void) {
   interrupts[TICK_TIMER_IRQ].min_call_rate = 4U;
   tick_timer_init();
 
-  #ifdef STM32H7
   self_test_init();
-  #endif
 
   // enable USB (right before interrupts or enum can fail!)
   usb_init();

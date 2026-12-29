@@ -27,6 +27,10 @@
 
 #define IND_WDG IWDG
 
+// TOP: main.c, what differs from the H7's
+#define INPUT_VOLTAGE_MEASURED false
+#define SELF_TEST_WITH_1HZ false
+
 #define PROVISION_CHUNK_ADDRESS 0x1FFF79E0U
 #define DEVICE_SERIAL_NUMBER_ADDRESS 0x1FFF79C0U
 

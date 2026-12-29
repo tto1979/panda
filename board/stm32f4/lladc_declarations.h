@@ -17,4 +17,6 @@ typedef struct {
   adc_sample_time_t sample_time;
 } adc_signal_t;
 
+#define VREFINT_CAL_ADDR ((uint16_t *)0x1FFF7A2AUL)
+
 #define ADC_CHANNEL_DEFAULT(a, c) {.adc = (a), .channel = (c), .sample_time = SAMPLETIME_480_CYCLES}

@@ -59,6 +59,16 @@ fault_cookie = 0x20000000;
 _estack = 0x2001FFFC;    /* end of RAM */
 app_start = 0x08004000;
 
+/* TOP: the self-tests' (stm32f4/self_test.h, stm32h7/self_test.s). At boot all of SRAM1 and SRAM2, then RAM and CANRAM:
+   not the two words that outlast a reset, nor SRAM2, which has the test's backup of the block it's at */
+self_test_cookie = 0x2004FFFC;
+ram_boot_test_start = 0x20000000;
+ram_boot_test_end = 0x20050000;
+ram_start = ORIGIN(RAM);
+ram_end = ORIGIN(RAM) + LENGTH(RAM);
+canram_start = ORIGIN(CANRAM);
+canram_end = ORIGIN(CANRAM) + LENGTH(CANRAM);
+
 /* Generate a link error if heap and stack don't fit into RAM */
 _Min_Heap_Size = 0x200;      /* required amount of heap  */
 _Min_Stack_Size = 0x400; /* required amount of stack */
@@ -68,6 +78,7 @@ MEMORY
 {
 RAM (xrw) : ORIGIN = 0x20000004, LENGTH = 128K - 8
 CANRAM (xrw) : ORIGIN = 0x20020000, LENGTH = 128K
+SRAM2 (xrw) : ORIGIN = 0x20040000, LENGTH = 64K - 4
 FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 1536K
 }
 
@@ -184,6 +195,12 @@ SECTIONS
     . = ALIGN(4);
     *(.canram*)
   } >CANRAM
+
+  .sram2 (NOLOAD) :
+  {
+    . = ALIGN(4);
+    *(.sram2*)
+  } >SRAM2
 
   .ARM.attributes 0 : { *(.ARM.attributes) }
 }

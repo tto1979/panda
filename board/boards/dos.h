@@ -74,6 +74,7 @@ static void dos_set_siren(bool enabled){
   set_gpio_output(GPIOC, 12, enabled);
 }
 
+// TOP: channel 12 is C2, the SOM GPIO: 0.18V and 0.24V on a comma three with 12.6V and 13.9V in (Dec 2026)
 static uint32_t dos_read_voltage_mV(void){
   return adc_get_mV(&(const adc_signal_t) ADC_CHANNEL_DEFAULT(ADC1, 12)) * 11U;
 }
