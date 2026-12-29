@@ -107,20 +107,23 @@ static bool ram_test_block(uint32_t addr, uint32_t words, uint32_t start, uint32
   for (uint32_t i = 0U; i < words; i++) {
     ok = ok && (ram_test_backup[i] == p[i]);
   }
-  for (uint8_t i = 0U; i < aliases; i++) {
-    alias_val[i] = *alias[i];
-  }
-  ok = ram_test_march(p, words, 0x00000000U) && ok;
-  // cppcheck-suppress uninitvar ; only the first aliases entries are read and all of them are written above
-  ok = ram_test_aliases_ok(alias, alias_val, aliases) && ok;
-  ok = ram_test_march(p, words, 0x55555555U) && ok;
-  // cppcheck-suppress uninitvar ; only the first aliases entries are read and all of them are written above
-  ok = ram_test_aliases_ok(alias, alias_val, aliases) && ok;
-  for (uint32_t i = 0U; i < words; i++) {
-    p[i] = ram_test_backup[i];
-  }
-  for (uint32_t i = 0U; i < words; i++) {
-    ok = ok && (p[i] == ram_test_backup[i]);
+  // with a bad copy (SRAM2 broken) the block is left as it is: restored from it, live RAM would be wrong from then on
+  if (ok) {
+    for (uint8_t i = 0U; i < aliases; i++) {
+      alias_val[i] = *alias[i];
+    }
+    ok = ram_test_march(p, words, 0x00000000U);
+    // cppcheck-suppress uninitvar ; only the first aliases entries are read and all of them are written above
+    ok = ram_test_aliases_ok(alias, alias_val, aliases) && ok;
+    ok = ram_test_march(p, words, 0x55555555U) && ok;
+    // cppcheck-suppress uninitvar ; only the first aliases entries are read and all of them are written above
+    ok = ram_test_aliases_ok(alias, alias_val, aliases) && ok;
+    for (uint32_t i = 0U; i < words; i++) {
+      p[i] = ram_test_backup[i];
+    }
+    for (uint32_t i = 0U; i < words; i++) {
+      ok = ok && (p[i] == ram_test_backup[i]);
+    }
   }
   EXIT_CRITICAL()
   return ok;
