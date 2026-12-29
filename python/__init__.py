@@ -20,7 +20,7 @@ from .constants import BASEDIR, FW_PATH, McuType, compute_version_hash
 from .dfu import PandaDFU
 from .spi import PandaSpiHandle, PandaSpiException, PandaSpiNackResponse, PandaProtocolMismatch
 from .usb import PandaUsbHandle
-from .utils import is_comma_three, logger
+from .utils import logger
 
 # load libusb from pip package
 try:
@@ -156,7 +156,6 @@ class Panda:
   H7_DEVICES = [HW_TYPE_RED_PANDA, HW_TYPE_TRES, HW_TYPE_CUATRO, HW_TYPE_BODY]
   F4_DEVICES = [HW_TYPE_DOS]
   SUPPORTED_DEVICES = H7_DEVICES + F4_DEVICES
-  NO_HW_TYPE_ENDPOINT = b"\xff\x00\xc1\x3e\xde\xad\xd0\x0d"  # TOP: what a bootstub without 0xc1 (before 2023) answers
 
   INTERNAL_DEVICES = (HW_TYPE_DOS, HW_TYPE_TRES, HW_TYPE_CUATRO)
 
@@ -362,7 +361,7 @@ class Panda:
 
   def reset(self, enter_bootstub=False, enter_bootloader=False, reconnect=True):
     if enter_bootstub or enter_bootloader:
-      self._assert_supported()
+      assert (hw_type := self.get_type()) in self.SUPPORTED_DEVICES, f"Unknown HW: {hw_type}"
 
     # no response is expected since it resets right away
     timeout = 5000 if isinstance(self._handle, PandaSpiHandle) else 15000
@@ -450,7 +449,7 @@ class Panda:
       pass
 
   def flash(self, fn=None, code=None, reconnect=True):
-    self._assert_supported()
+    assert (hw_type := self.get_type()) in self.SUPPORTED_DEVICES, f"Unknown HW: {hw_type}"
 
     if self.up_to_date(fn=fn):
       logger.info("flash: already up to date")
@@ -480,14 +479,12 @@ class Panda:
 
   def recover(self, timeout: int | None = 60, reset: bool = True) -> bool:
     dfu_serial = self.get_dfu_serial()
-    # TOP: an F4 (the comma three's dos) is on USB, in DFU too. Not on SPI meanwhile, see wait_for_dfu
-    spi = self.get_mcu_type() != McuType.F4
 
     if reset:
       self.reset(enter_bootstub=True)
       self.reset(enter_bootloader=True)
 
-    if not self.wait_for_dfu(dfu_serial, timeout=timeout, spi=spi):
+    if not self.wait_for_dfu(dfu_serial, timeout=timeout):
       return False
 
     dfu = PandaDFU(dfu_serial)
@@ -499,17 +496,15 @@ class Panda:
     return True
 
   @staticmethod
-  def wait_for_dfu(dfu_serial: str | None, timeout: int | None = None, spi: bool = True) -> bool:
-    """TOP: spi=False only looks on USB. ST's bootloader stays on the first interface it hears from: an SPI probe before
-    the comma three's dos panda (F4) has enumerated keeps it off USB for good, and it never shows up"""
+  def wait_for_dfu(dfu_serial: str | None, timeout: int | None = None) -> bool:
     t_start = time.monotonic()
-    dfu_list = PandaDFU.list(spi=spi)
+    dfu_list = PandaDFU.list()
     while (dfu_serial is None and len(dfu_list) == 0) or (dfu_serial is not None and dfu_serial not in dfu_list):
       logger.debug("waiting for DFU...")
       time.sleep(0.1)
       if timeout is not None and (time.monotonic() - t_start) > timeout:
         return False
-      dfu_list = PandaDFU.list(spi=spi)
+      dfu_list = PandaDFU.list()
     return True
 
   @classmethod
@@ -637,23 +632,10 @@ class Panda:
     ret = self._handle.controlRead(Panda.REQUEST_IN, 0xc1, 0, 0, 0x40)
     # Some early comma three (dos) bootstubs don't implement 0xc1 and report the hw type in bcdDevice instead
     if (self.bootstub and isinstance(self._handle, PandaUsbHandle) and ret is not None and
-        ret.startswith(self.NO_HW_TYPE_ENDPOINT) and
+        ret.startswith(b"\xff\x00\xc1\x3e\xde\xad\xd0\x0d") and
         self._handle.bootstub_hw_type in self.SUPPORTED_DEVICES):
       return self._handle.bootstub_hw_type
     return ret
-
-  def is_untyped_bootstub(self) -> bool:
-    """TOP: a bootstub from before August 2021 has its hw type neither in 0xc1 nor in bcdDevice. Those are all F4: the
-    first H7 (red panda) came with it in bcdDevice"""
-    if not (self.bootstub and isinstance(self._handle, PandaUsbHandle) and self._handle.bootstub_hw_type is None):
-      return False
-    return bytes(self.get_type() or b"").startswith(self.NO_HW_TYPE_ENDPOINT)
-
-  def _assert_supported(self) -> None:
-    """TOP: on a comma three, an untyped bootstub is its first dos panda's. Elsewhere it can be any older F4 panda's (white,
-    grey, black), which our F4 firmware isn't for"""
-    hw_type = self.get_type()
-    assert hw_type in self.SUPPORTED_DEVICES or (is_comma_three() and self.is_untyped_bootstub()), f"Unknown HW: {hw_type}"
 
   def get_packets_versions(self):
     dat = self._handle.controlRead(Panda.REQUEST_IN, 0xdd, 0, 0, 8)
@@ -682,7 +664,7 @@ class Panda:
 
   def get_mcu_type(self) -> McuType:
     hw_type = self.get_type()
-    if hw_type in self.F4_DEVICES or self.is_untyped_bootstub():
+    if hw_type in self.F4_DEVICES:
       return McuType.F4
     if hw_type in self.H7_DEVICES:
       return McuType.H7

@@ -133,8 +133,7 @@ class PandaDFU:
     self.reset()
 
   @staticmethod
-  def list(spi: bool = True) -> list[str]:
+  def list() -> list[str]:
     ret = PandaDFU.usb_list()
-    if spi:  # TOP: see Panda.wait_for_dfu
-      ret += PandaDFU.spi_list()
+    ret += PandaDFU.spi_list()
     return list(set(ret))
